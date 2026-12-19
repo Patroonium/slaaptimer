@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Troostfases Timer</title>
+
+  <!-- Donkere statusbalk & PWA/beginscherm-instellingen voor iOS -->
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Troosttimer">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="icon" href="apple-touch-icon.png">
+
+  <style>
+    :root {
+      --bg: #000000;
+      --surface: #0c0202;
+      --surface-btn: #190505;
+      --surface-btn-active: #2a0909;
+      --border: #3a0d0d;
+      --text: #c93b3b;
+      --text-muted: #8c2626;
+      --text-bright: #e05252;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior: none;
+    }
+
+    body {
+      padding-top: calc(16px + env(safe-area-inset-top));
+      padding-bottom: calc(24px + env(safe-area-inset-bottom));
+      padding-left: calc(16px + env(safe-area-inset-left));
+      padding-right: calc(16px + env(safe-area-inset-right));
+      display: flex;
+      justify-content: center;
+      transition: box-shadow 0.4s ease;
+    }
+
+    body.alert-pulse {
+      box-shadow: inset 0 0 0 4px #8f1d1d, inset 0 0 36px rgba(180, 30, 30, 0.35);
+    }
+
+    .app {
+      width: 100%;
+      max-width: 520px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .eyebrow {
+      font-size: 0.75rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    .rule-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+
+    .rule-btn:active {
+      background: var(--surface-btn);
+      color: var(--text);
+    }
+
+    .phase-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .phase-pill {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      border-radius: 12px;
+      padding: 12px 4px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .phase-pill.active {
+      background: var(--surface-btn-active);
+      border-color: var(--text);
+      color: var(--text-bright);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 24px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .phase-counter {
+      font-size: 0.75rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .phase-title {
+      margin: 0;
+      font-size: 1.55rem;
+      color: var(--text-bright);
+      font-weight: 700;
+    }
+
+    .timer {
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(3.6rem, 18vw, 5.2rem);
+      line-height: 1;
+      font-weight: 700;
+      color: var(--text);
+      margin: 6px 0;
+      user-select: none;
+    }
+
+    .status-text {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      min-height: 1.2em;
+    }
+
+    .instruction {
+      margin: 0;
+      font-size: 1.02rem;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn {
+      background: var(--surface-btn);
+      border: 1px solid var(--border);
+      color: var(--text-bright);
+      border-radius: 14px;
+      padding: 15px 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn.primary {
+      grid-column: 1 / -1;
+      background: #240707;
+      border-color: var(--text);
+      font-size: 1.1rem;
+      padding: 17px 14px;
+    }
+
+    .btn.secondary {
+      color: var(--text);
+    }
+
+    .btn:active {
+      background: var(--surface-btn-active);
+    }
+
+    .extra-action {
+      display: none;
+    }
+
+    .extra-action.visible {
+      display: block;
+    }
+
+    .rule-panel {
+      display: none;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      font-size: 0.92rem;
+      line-height: 1.55;
+      color: var(--text);
+    }
+
+    .rule-panel.open {
+      display: block;
+    }
+
+    .rule-panel p {
+      margin: 0 0 10px;
+    }
+
+    .rule-panel p:last-child {
+      margin-bottom: 0;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <div class="top-bar">
+      <span class="eyebrow">Troostfases</span>
+      <button type="button" class="rule-btn" id="ruleToggle" aria-expanded="false">Kernregel</button>
+    </div>
+
+    <section class="rule-panel" id="rulePanel">
+      <p>Basis is dat hij in zijn ledikant ligt, klaar om te slapen. Doel is om troost en nabijheid te bieden, niet om hem in slaap te helpen.</p>
+      <p>Zodra hij kalmeert in fase 5, leg je hem na 30 seconden wakker terug. Begint hij weer te huilen/mopperen, dan ga je terug naar fase 1. Kalmeert hij tijdens een eerdere fase, blijf na de minuut nog even in die fase en ga bij onrust terug naar fase 1.</p>
+    </section>
+
+    <nav class="phase-grid" aria-label="Kies fase">
+      <button type="button" class="phase-pill active" data-phase="0">1</button>
+      <button type="button" class="phase-pill" data-phase="1">2</button>
+      <button type="button" class="phase-pill" data-phase="2">3</button>
+      <button type="button" class="phase-pill" data-phase="3">4</button>
+      <button type="button" class="phase-pill" data-phase="4">5</button>
+    </nav>
+
+    <section class="card">
+      <div class="phase-counter" id="phaseCounter">Fase 1 van 5</div>
+      <h1 class="phase-title" id="phaseTitle">Rustig zitten</h1>
+      <div class="timer" id="timerDisplay">01:00</div>
+      <div class="status-text" id="statusText">Gepauzeerd</div>
+      <p class="instruction" id="instructionText"></p>
+    </section>
+
+    <div class="extra-action" id="extraAction">
+      <button type="button" class="btn primary" id="returnTimerBtn">Start 30s terugleg-timer</button>
+    </div>
+
+    <section class="controls">
+      <button type="button" class="btn primary" id="startPauseBtn">Start</button>
+      <button type="button" class="btn secondary" id="resetPhaseBtn">Reset fase</button>
+      <button type="button" class="btn secondary" id="phaseOneBtn">Fase 1</button>
+      <button type="button" class="btn secondary" id="prevPhaseBtn">Vorige fase</button>
+      <button type="button" class="btn secondary" id="nextPhaseBtn">Volgende fase</button>
+    </section>
+  </main>
+
+  <script>
+    const PHASES = [
+      {
+        title: "Rustig zitten",
+        seconds: 60,
+        text: "Ga naast het ledikant zitten zonder iets te doen. Geef hem even de ruimte. Mopperen mag."
+      },
+      {
+        title: "Zingen of ssshh",
+        seconds: 60,
+        text: "Blijft hij overstuur: zing zachtjes, praat zacht, neurie of maak een ssshh-geluid."
+      },
+      {
+        title: "Hand op borst / hoofd",
+        seconds: 60,
+        text: "Nog niet genoeg: leg 1 minuut een hand op zijn borst of aai z

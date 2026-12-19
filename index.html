@@ -287,4 +287,168 @@
       {
         title: "Hand op borst / hoofd",
         seconds: 60,
-        text: "Nog niet genoeg: leg 1 minuut een hand op zijn borst of aai z
+        text: "Nog niet genoeg: leg 1 minuut een hand op zijn borst of aai zachtjes over zijn hoofdje."
+      },
+      {
+        title: "Op de zij & kloppen",
+        seconds: 60,
+        text: "Nog onrustig: leg hem 1 minuut op de zij, klop zachtjes op de billetjes en aai over zijn hoofdje."
+      },
+      {
+        title: "Op schoot troosten",
+        seconds: 60,
+        text: "Troost hem op schoot. Zodra hij kalmeert, leg je hem na 30 seconden wakker terug in bed."
+      }
+    ];
+
+    let currentPhaseIndex = 0;
+    let remainingSeconds = PHASES[0].seconds;
+    let intervalId = null;
+    let isReturnCountdown = false;
+
+    const pills = Array.from(document.querySelectorAll(".phase-pill"));
+    const phaseCounterEl = document.getElementById("phaseCounter");
+    const phaseTitleEl = document.getElementById("phaseTitle");
+    const timerDisplayEl = document.getElementById("timerDisplay");
+    const statusTextEl = document.getElementById("statusText");
+    const instructionTextEl = document.getElementById("instructionText");
+    const startPauseBtn = document.getElementById("startPauseBtn");
+    const resetPhaseBtn = document.getElementById("resetPhaseBtn");
+    const phaseOneBtn = document.getElementById("phaseOneBtn");
+    const prevPhaseBtn = document.getElementById("prevPhaseBtn");
+    const nextPhaseBtn = document.getElementById("nextPhaseBtn");
+    const extraActionEl = document.getElementById("extraAction");
+    const returnTimerBtn = document.getElementById("returnTimerBtn");
+    const ruleToggleBtn = document.getElementById("ruleToggle");
+    const rulePanelEl = document.getElementById("rulePanel");
+
+    function formatTime(totalSeconds) {
+      const safe = Math.max(0, totalSeconds);
+      const mins = String(Math.floor(safe / 60)).padStart(2, "0");
+      const secs = String(safe % 60).padStart(2, "0");
+      return `${mins}:${secs}`;
+    }
+
+    function stopInterval() {
+      if (intervalId !== null) {
+        clearInterval(intervalId);
+        intervalId = null;
+      }
+    }
+
+    function clearAlert() {
+      document.body.classList.remove("alert-pulse");
+    }
+
+    function render() {
+      const phase = PHASES[currentPhaseIndex];
+      pills.forEach((pill, idx) => {
+        pill.classList.toggle("active", idx === currentPhaseIndex);
+      });
+
+      phaseCounterEl.textContent = isReturnCountdown
+        ? "Fase 5 · Terugleggen"
+        : `Fase ${currentPhaseIndex + 1} van ${PHASES.length}`;
+      phaseTitleEl.textContent = isReturnCountdown ? "Bijna terug in bed" : phase.title;
+      timerDisplayEl.textContent = formatTime(remainingSeconds);
+      instructionTextEl.textContent = isReturnCountdown
+        ? "Na 30 seconden wakker terug in het ledikant leggen. Bij onrust weer bij fase 1 beginnen."
+        : phase.text;
+
+      extraActionEl.classList.toggle("visible", currentPhaseIndex === 4);
+
+      if (intervalId !== null) {
+        startPauseBtn.textContent = "Pauze";
+        statusTextEl.textContent = isReturnCountdown ? "Terugleg-timer loopt" : "Loopt";
+      } else {
+        startPauseBtn.textContent = remainingSeconds === 0 ? "Opnieuw starten" : "Start";
+        if (remainingSeconds === 0) {
+          statusTextEl.textContent = isReturnCountdown
+            ? "30s voorbij — leg hem nu wakker terug"
+            : "Minuut voorbij — kies volgende fase of reset";
+        } else {
+          statusTextEl.textContent = "Gepauzeerd";
+        }
+      }
+    }
+
+    function startTimer() {
+      if (intervalId !== null) return;
+      clearAlert();
+      if (remainingSeconds <= 0) {
+        remainingSeconds = isReturnCountdown ? 30 : PHASES[currentPhaseIndex].seconds;
+      }
+      intervalId = setInterval(() => {
+        remainingSeconds -= 1;
+        if (remainingSeconds <= 0) {
+          remainingSeconds = 0;
+          stopInterval();
+          document.body.classList.add("alert-pulse");
+          if (navigator.vibrate) {
+            navigator.vibrate([180, 120, 180]);
+          }
+        }
+        render();
+      }, 1000);
+      render();
+    }
+
+    function pauseTimer() {
+      stopInterval();
+      render();
+    }
+
+    function selectPhase(index, autoStart = false) {
+      stopInterval();
+      clearAlert();
+      isReturnCountdown = false;
+      currentPhaseIndex = Math.max(0, Math.min(PHASES.length - 1, index));
+      remainingSeconds = PHASES[currentPhaseIndex].seconds;
+      render();
+      if (autoStart) startTimer();
+    }
+
+    function resetCurrentPhase() {
+      stopInterval();
+      clearAlert();
+      isReturnCountdown = false;
+      remainingSeconds = PHASES[currentPhaseIndex].seconds;
+      render();
+    }
+
+    startPauseBtn.addEventListener("click", () => {
+      if (intervalId !== null) {
+        pauseTimer();
+      } else {
+        startTimer();
+      }
+    });
+
+    resetPhaseBtn.addEventListener("click", resetCurrentPhase);
+    phaseOneBtn.addEventListener("click", () => selectPhase(0, false));
+    prevPhaseBtn.addEventListener("click", () => selectPhase(currentPhaseIndex - 1, false));
+    nextPhaseBtn.addEventListener("click", () => selectPhase(currentPhaseIndex + 1, false));
+
+    pills.forEach((pill) => {
+      pill.addEventListener("click", () => {
+        selectPhase(Number(pill.dataset.phase), false);
+      });
+    });
+
+    returnTimerBtn.addEventListener("click", () => {
+      stopInterval();
+      clearAlert();
+      isReturnCountdown = true;
+      remainingSeconds = 30;
+      startTimer();
+    });
+
+    ruleToggleBtn.addEventListener("click", () => {
+      const isOpen = rulePanelEl.classList.toggle("open");
+      ruleToggleBtn.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    render();
+  </script>
+</body>
+</html>
